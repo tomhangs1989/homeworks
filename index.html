@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>羽球馆 · 场地预定</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #0d9488;
+    --primary-dark: #0f766e;
+    --primary-light: #14b8a6;
+    --primary-bg: #ecfdf5;
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --text: #1e293b;
+    --text-secondary: #64748b;
+    --border: #e2e8f0;
+    --available: #dcfce7;
+    --available-text: #16a34a;
+    --booked: #fef2f2;
+    --booked-text: #dc2626;
+    --selecting: #fef9c3;
+    --selecting-text: #ca8a04;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,.1);
+  }
+
+  html { font-size: 15px; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color: #fff;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 2px 8px rgba(13,148,136,.3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+  }
+  header h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  header h1 span { font-weight: 400; opacity: .8; font-size: 1rem; }
+  header .subtitle { font-size: .85rem; opacity: .85; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+  .date-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: .75rem 1rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.25rem;
+  }
+  .date-nav .nav-group { display: flex; align-items: center; gap: .5rem; }
+  .date-nav button {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .4rem .75rem;
+    cursor: pointer;
+    font-size: .9rem;
+    color: var(--text);
+    transition: all .15s;
+  }
+  .date-nav button:hover { background: var(--primary-bg); border-color: var(--primary-light); }
+  .date-nav .date-display {
+    font-size: 1.05rem;
+    font-weight: 600;
+    min-width: 8rem;
+    text-align: center;
+  }
+  .date-nav .today-btn {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    font-weight: 500;
+  }
+  .date-nav .today-btn:hover { background: var(--primary-dark); }
+  input[type="date"] {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .4rem .6rem;
+    font-size: .85rem;
+    font-family: inherit;
+    color: var(--text);
+    cursor: pointer;
+  }
+  input[type="date"]:focus { outline: 2px solid var(--primary-light); outline-offset: 1px; }
+
+  .stats-bar {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .stat-item {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: .5rem 1rem;
+    box-shadow: var(--shadow);
+    font-size: .85rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .stat-item .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot.available { background: var(--available-text); }
+  .dot.booked { background: var(--booked-text); }
+  .stat-item strong { font-weight: 700; }
+
+  .court-grid-wrapper {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+    padding: 1rem .75rem;
+  }
+
+  .court-grid {
+    display: grid;
+    gap: 2px;
+    min-width: 640px;
+  }
+
+  .grid-header { display: contents; }
+  .grid-header .cell {
+    font-weight: 700;
+    font-size: .9rem;
+    text-align: center;
+    padding: .6rem .25rem;
+    background: var(--primary-bg);
+    color: var(--primary-dark);
+    border-radius: 6px;
+  }
+  .grid-header .cell:first-child {
+    text-align: left;
+    padding-left: .75rem;
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: .8rem;
+  }
+
+  .grid-row { display: contents; }
+  .grid-row .cell {
+    padding: .45rem .25rem;
+    text-align: center;
+    border-radius: 6px;
+    font-size: .85rem;
+    transition: all .15s;
+    cursor: default;
+    min-height: 2.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .grid-row .cell.time-label {
+    font-size: .8rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+    justify-content: flex-start;
+    padding-left: .5rem;
+    background: transparent !important;
+    cursor: default;
+  }
+  .grid-row .cell.slot { cursor: pointer; position: relative; user-select: none; }
+  .grid-row .cell.slot:hover { transform: scale(1.04); z-index: 1; }
+  .grid-row .cell.slot.available {
+    background: var(--available);
+    color: var(--available-text);
+    font-weight: 500;
+  }
+  .grid-row .cell.slot.available:hover { box-shadow: 0 0 0 2px var(--available-text); }
+  .grid-row .cell.slot.booked {
+    background: var(--booked);
+    color: var(--booked-text);
+    cursor: not-allowed;
+    opacity: .7;
+    font-size: .78rem;
+    line-height: 1.2;
+    word-break: break-all;
+  }
+  .grid-row .cell.slot.booked:hover { transform: none; }
+  .grid-row .cell.slot.selecting {
+    background: var(--selecting);
+    color: var(--selecting-text);
+    font-weight: 600;
+    box-shadow: 0 0 0 2px var(--selecting-text);
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,.5);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    max-width: 420px;
+    width: 100%;
+    padding: 1.75rem;
+    animation: modalIn .2s ease-out;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .modal h2 { font-size: 1.2rem; margin-bottom: .25rem; }
+  .modal .modal-detail {
+    font-size: .9rem;
+    color: var(--text-secondary);
+    margin-bottom: 1.25rem;
+    line-height: 1.5;
+  }
+  .modal .field { margin-bottom: 1rem; }
+  .modal label {
+    display: block;
+    font-size: .85rem;
+    font-weight: 600;
+    margin-bottom: .35rem;
+    color: var(--text);
+  }
+  .modal input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .6rem .75rem;
+    font-size: .9rem;
+    font-family: inherit;
+    transition: border-color .15s;
+  }
+  .modal input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(13,148,136,.15); }
+  .modal .btn-group { display: flex; gap: .75rem; margin-top: 1.25rem; }
+  .modal .btn-group button {
+    flex: 1;
+    padding: .65rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+  }
+  .modal .btn-cancel { background: var(--surface); color: var(--text-secondary); }
+  .modal .btn-cancel:hover { background: #f1f5f9; }
+  .modal .btn-confirm {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .modal .btn-confirm:hover { background: var(--primary-dark); }
+  .modal .btn-confirm:disabled { opacity: .5; cursor: not-allowed; background: var(--primary); }
+  .modal .error-msg { font-size: .8rem; color: var(--booked-text); margin-top: .35rem; display: none; }
+  .modal .error-msg.show { display: block; }
+
+  .bookings-panel {
+    margin-top: 1.25rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.25rem;
+  }
+  .bookings-panel h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: .75rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .bookings-panel h3 .count {
+    font-weight: 400;
+    color: var(--text-secondary);
+    font-size: .85rem;
+  }
+  .booking-list { display: flex; flex-direction: column; gap: .5rem; }
+
+  .booking-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .6rem .85rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: background .15s;
+    flex-wrap: wrap;
+  }
+  .booking-card:hover { background: #f8fafc; }
+  .booking-card .info { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  .booking-card .court-badge {
+    background: var(--primary-bg);
+    color: var(--primary-dark);
+    font-weight: 700;
+    font-size: .82rem;
+    padding: .2rem .6rem;
+    border-radius: 6px;
+  }
+  .booking-card .time { font-size: .85rem; color: var(--text-secondary); }
+  .booking-card .name { font-weight: 600; font-size: .9rem; }
+  .booking-card .phone { font-size: .8rem; color: var(--text-secondary); }
+  .booking-card .cancel-btn {
+    background: none;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    padding: .3rem .65rem;
+    font-size: .78rem;
+    color: var(--booked-text);
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  .booking-card .cancel-btn:hover { background: var(--booked); }
+  .booking-card .cancel-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--text-secondary);
+    font-size: .9rem;
+  }
+  .empty-state .icon { font-size: 2rem; margin-bottom: .5rem; opacity: .4; }
+
+  .bookings-panel .panel-tabs {
+    display: flex;
+    gap: .25rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: .5rem;
+  }
+  .bookings-panel .panel-tabs button {
+    background: none;
+    border: none;
+    padding: .35rem .85rem;
+    font-size: .85rem;
+    cursor: pointer;
+    color: var(--text-secondary);
+    border-radius: 6px;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .bookings-panel .panel-tabs button:hover { background: var(--primary-bg); }
+  .bookings-panel .panel-tabs button.active { background: var(--primary); color: #fff; }
+
+  .toast-container {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+  .toast {
+    background: #1e293b;
+    color: #fff;
+    padding: .7rem 1.1rem;
+    border-radius: 10px;
+    font-size: .88rem;
+    box-shadow: var(--shadow-lg);
+    animation: toastIn .25s ease-out;
+    max-width: 340px;
+  }
+  .toast.success { background: var(--primary-dark); }
+  .toast.error { background: #b91c1c; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  @media (max-width: 720px) {
+    html { font-size: 14px; }
+    header { padding: 1rem; }
+    .container { padding: 1rem .75rem 2rem; }
+    .date-nav { flex-direction: column; align-items: stretch; }
+    .date-nav .nav-group { justify-content: center; }
+    .modal { padding: 1.25rem; }
+    .booking-card { flex-direction: column; align-items: flex-start; }
+    .booking-card .cancel-btn { align-self: flex-end; }
+    .toast-container { left: 1rem; right: 1rem; bottom: 1rem; }
+    .toast { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏸 羽球馆 <span>· 场地预定</span></h1>
+  <div class="subtitle">在线选场 · 快速预定</div>
+</header>
+
+<div class="container">
+  <div class="date-nav">
+    <div class="nav-group">
+      <button onclick="changeDate(-1)">‹ 前一天</button>
+      <input type="date" id="datePicker" onchange="goToDate(this.value)">
+      <button onclick="changeDate(1)">后一天 ›</button>
+    </div>
+    <div class="nav-group">
+      <button class="today-btn" onclick="goToday()">📅 今天</button>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-item"><span class="dot available"></span> 可预订 <strong id="availableCount">0</strong></div>
+    <div class="stat-item"><span class="dot booked"></span> 已预订 <strong id="bookedCount">0</strong></div>
+  </div>
+
+  <div class="court-grid-wrapper">
+    <div class="court-grid" id="courtGrid"></div>
+  </div>
+
+  <div class="bookings-panel">
+    <h3>📋 预定记录 <span class="count" id="bookingCount"></span></h3>
+    <div class="panel-tabs">
+      <button class="active" data-tab="day" onclick="switchPanelTab('day')">本日预定</button>
+      <button data-tab="all" onclick="switchPanelTab('all')">全部预定</button>
+    </div>
+    <div id="bookingList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>确认预定</h2>
+    <div class="modal-detail" id="modalDetail"></div>
+    <div class="field">
+      <label for="bookerName">姓名 <span style="color:var(--booked-text)">*</span></label>
+      <input type="text" id="bookerName" placeholder="输入您的姓名" maxlength="20" autocomplete="name">
+      <div class="error-msg" id="nameError">请输入姓名</div>
+    </div>
+    <div class="field">
+      <label for="bookerPhone">手机号（选填）</label>
+      <input type="tel" id="bookerPhone" placeholder="输入手机号" maxlength="11">
+    </div>
+    <div class="btn-group">
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-confirm" id="confirmBtn" onclick="confirmBooking()">确认预定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const COURTS = ['1 号场地', '2 号场地', '3 号场地', '4 号场地'];
+const START_HOUR = 8;
+const END_HOUR = 22;
+const SLOT_DURATION = 1;
+const STORAGE_KEY = 'badminton_bookings';
+
+let currentDate = new Date();
+let selectedSlot = null;
+let panelTab = 'day';
+
+function fmtDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function fmtDateDisplay(d) {
+  const days = ['日', '一', '二', '三', '四', '五', '六'];
+  return `${fmtDate(d)} 周${days[d.getDay()]}`;
+}
+
+function parseDate(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function timeLabel(timeIndex) {
+  const h = START_HOUR + timeIndex;
+  return `${String(h).padStart(2, '0')}:00 - ${String(h + SLOT_DURATION).padStart(2, '0')}:00`;
+}
+
+function getTimeSlots() {
+  const count = END_HOUR - START_HOUR;
+  return Array.from({ length: count }, (_, i) => i);
+}
+
+function getBookings() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
+}
+
+function saveBookings(bookings) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+}
+
+function getBookingsForDate(dateStr) {
+  return getBookings().filter(b => b.date === dateStr);
+}
+
+function isSlotBooked(dateStr, courtIndex, timeIndex) {
+  return getBookings().some(b => b.date === dateStr && b.courtIndex === courtIndex && b.timeIndex === timeIndex);
+}
+
+function getBookingAt(dateStr, courtIndex, timeIndex) {
+  return getBookings().find(b => b.date === dateStr && b.courtIndex === courtIndex && b.timeIndex === timeIndex);
+}
+
+function render() {
+  renderDateNav();
+  renderStats();
+  renderGrid();
+  renderBookingList();
+}
+
+function renderDateNav() {
+  document.getElementById('datePicker').value = fmtDate(currentDate);
+}
+
+function renderStats() {
+  const dateStr = fmtDate(currentDate);
+  const dayBookings = getBookingsForDate(dateStr);
+  const slots = getTimeSlots();
+  const total = slots.length * COURTS.length;
+  const booked = dayBookings.length;
+  const available = total - booked;
+  document.getElementById('availableCount').textContent = available;
+  document.getElementById('bookedCount').textContent = booked;
+}
+
+function renderGrid() {
+  const grid = document.getElementById('courtGrid');
+  const dateStr = fmtDate(currentDate);
+  const slots = getTimeSlots();
+  grid.style.gridTemplateColumns = `9rem repeat(${COURTS.length}, 1fr)`;
+
+  let html = '<div class="grid-header">';
+  html += '<div class="cell">时间段</div>';
+  COURTS.forEach(c => { html += `<div class="cell">${c}</div>`; });
+  html += '</div>';
+
+  slots.forEach((ti) => {
+    html += '<div class="grid-row">';
+    html += `<div class="cell time-label">${timeLabel(ti)}</div>`;
+    COURTS.forEach((_, ci) => {
+      const booking = getBookingAt(dateStr, ci, ti);
+      const booked = !!booking;
+      let cls = 'cell slot';
+      let content = '';
+      if (selectedSlot && selectedSlot.date === dateStr && selectedSlot.courtIndex === ci && selectedSlot.timeIndex === ti) {
+        cls += ' selecting';
+        content = '选定中';
+      } else if (booked) {
+        cls += ' booked';
+        content = `已预定 ${booking.name}`;
+      } else {
+        cls += ' available';
+        content = '可预订';
+      }
+      html += `<div class="${cls}" data-court="${ci}" data-time="${ti}" onclick="selectSlot(${ci}, ${ti})">${content}</div>`;
+    });
+    html += '</div>';
+  });
+  grid.innerHTML = html;
+}
+
+function renderBookingList() {
+  const container = document.getElementById('bookingList');
+  const countEl = document.getElementById('bookingCount');
+  let bookings;
+
+  if (panelTab === 'day') {
+    bookings = getBookingsForDate(fmtDate(currentDate));
+    bookings.sort((a, b) => a.timeIndex - b.timeIndex);
+  } else {
+    bookings = getBookings();
+    bookings.sort((a, b) => { if (a.date !== b.date) return b.date.localeCompare(a.date); return a.timeIndex - b.timeIndex; });
+  }
+
+  countEl.textContent = `（共 ${getBookings().length} 条）`;
+
+  if (bookings.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🏸</div>暂无预定记录</div>';
+    return;
+  }
+
+  let html = '<div class="booking-list">';
+  bookings.forEach((b) => {
+    const fullList = getBookings();
+    const realIdx = fullList.findIndex(f => f.date === b.date && f.courtIndex === b.courtIndex && f.timeIndex === b.timeIndex && f.name === b.name && f.phone === b.phone);
+    const dateLabel = panelTab === 'all' ? `<span class="time">${b.date}</span>` : '';
+    html += `
+      <div class="booking-card">
+        <div class="info">
+          <span class="court-badge">${COURTS[b.courtIndex]}</span>
+          <span class="time">${timeLabel(b.timeIndex)}</span>
+          ${dateLabel}
+          <span class="name">${escapeHtml(b.name)}</span>
+          ${b.phone ? `<span class="phone">${escapeHtml(b.phone)}</span>` : ''}
+        </div>
+        <button class="cancel-btn" onclick="cancelBooking(${realIdx})">取消预定</button>
+      </div>`;
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function selectSlot(courtIndex, timeIndex) {
+  const dateStr = fmtDate(currentDate);
+  if (isSlotBooked(dateStr, courtIndex, timeIndex)) return;
+  if (selectedSlot && selectedSlot.date === dateStr && selectedSlot.courtIndex === courtIndex && selectedSlot.timeIndex === timeIndex) {
+    selectedSlot = null;
+    renderGrid();
+    return;
+  }
+  selectedSlot = { date: dateStr, courtIndex, timeIndex };
+  renderGrid();
+  openModal();
+}
+
+function openModal() {
+  if (!selectedSlot) return;
+  document.getElementById('modalDetail').innerHTML = `📅 ${selectedSlot.date}<br>🏸 ${COURTS[selectedSlot.courtIndex]} · ${timeLabel(selectedSlot.timeIndex)}`;
+  document.getElementById('bookerName').value = '';
+  document.getElementById('bookerPhone').value = '';
+  document.getElementById('nameError').classList.remove('show');
+  document.getElementById('confirmBtn').disabled = false;
+  document.getElementById('modalOverlay').classList.add('active');
+  setTimeout(() => document.getElementById('bookerName').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+  selectedSlot = null;
+  renderGrid();
+}
+
+function confirmBooking() {
+  const name = document.getElementById('bookerName').value.trim();
+  const phone = document.getElementById('bookerPhone').value.trim();
+  if (!name) {
+    document.getElementById('nameError').classList.add('show');
+    return;
+  }
+  document.getElementById('nameError').classList.remove('show');
+  if (!selectedSlot) return;
+  if (isSlotBooked(selectedSlot.date, selectedSlot.courtIndex, selectedSlot.timeIndex)) {
+    showToast('该时段已被预定，请重新选择', 'error');
+    closeModal();
+    return;
+  }
+  const bookings = getBookings();
+  bookings.push({ date: selectedSlot.date, courtIndex: selectedSlot.courtIndex, timeIndex: selectedSlot.timeIndex, name, phone, createdAt: new Date().toISOString() });
+  saveBookings(bookings);
+  showToast(`成功预定 ${COURTS[selectedSlot.courtIndex]} · ${timeLabel(selectedSlot.timeIndex)}`, 'success');
+  closeModal();
+  render();
+}
+
+function cancelBooking(index) {
+  const bookings = getBookings();
+  if (index < 0 || index >= bookings.length) return;
+  const b = bookings[index];
+  if (!confirm(`确定取消 ${COURTS[b.courtIndex]} ${timeLabel(b.timeIndex)} 的预定吗？`)) return;
+  bookings.splice(index, 1);
+  saveBookings(bookings);
+  showToast('已取消预定', 'success');
+  render();
+}
+
+function changeDate(delta) {
+  const newDate = new Date(currentDate);
+  newDate.setDate(newDate.getDate() + delta);
+  currentDate = newDate;
+  selectedSlot = null;
+  render();
+}
+
+function goToDate(dateStr) {
+  currentDate = parseDate(dateStr);
+  selectedSlot = null;
+  render();
+}
+
+function goToday() {
+  currentDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  selectedSlot = null;
+  render();
+}
+
+function switchPanelTab(tab) {
+  panelTab = tab;
+  document.querySelectorAll('.panel-tabs button').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  renderBookingList();
+}
+
+function showToast(msg, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+render();
+
+document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('bookerName').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmBooking(); });
+document.getElementById('bookerPhone').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmBooking(); });
+</script>
+</body>
+</html>
